@@ -1,0 +1,62 @@
+/* 시리즈 목차 */
+.series-box {
+  margin: 2.5rem 0 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--entry);
+}
+.series-box .series-title {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+}
+.series-box ol {
+  margin: 0;
+  padding-left: 1.4rem;
+}
+.series-box li {
+  margin: 0.25rem 0;
+}
+.series-current {
+  font-size: 0.85em;
+  color: var(--secondary);
+}
+
+/* 관련 글 */
+.related-posts {
+  margin: 2rem 0 1rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+.related-posts h2 {
+  font-size: 1.15rem;
+  margin-bottom: 0.75rem;
+}
+.related-posts ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.related-posts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px dashed var(--border);
+}
+.related-posts a {
+  box-shadow: none;
+}
+.related-posts a:hover {
+  text-decoration: underline;
+}
+.related-date {
+  flex-shrink: 0;
+  font-size: 0.85em;
+  color: var(--secondary);
+}
+
+/* 댓글 */
+.comments {
+  margin-top: 2.5rem;
+}

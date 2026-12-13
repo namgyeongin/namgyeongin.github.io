@@ -1,0 +1,39 @@
+{{- /* 시리즈 목차: 같은 시리즈의 글을 순서대로 보여 줌 */ -}}
+{{- with .GetTerms "series" }}
+{{- range . }}
+{{- $series := . }}
+{{- $pages := $series.Pages.ByDate }}
+<nav class="series-box" aria-label="시리즈 목차">
+  <p class="series-title">📚 시리즈 <a href="{{ $series.Permalink }}">{{ $series.LinkTitle }}</a> ({{ len $pages }}편)</p>
+  <ol>
+    {{- range $pages }}
+    <li>
+      {{- if eq .RelPermalink $.RelPermalink }}
+      <strong>{{ .Title }}</strong> <span class="series-current">← 지금 읽는 글</span>
+      {{- else }}
+      <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+      {{- end }}
+    </li>
+    {{- end }}
+  </ol>
+</nav>
+{{- end }}
+{{- end }}
+
+{{- /* 관련 글: hugo.yaml의 related 설정(시리즈·태그·카테고리) 기준 */ -}}
+{{- if .Param "ShowRelated" }}
+{{- $related := site.RegularPages.Related . | first 4 }}
+{{- with $related }}
+<section class="related-posts" aria-label="관련 글">
+  <h2>함께 읽으면 좋은 글</h2>
+  <ul>
+    {{- range . }}
+    <li>
+      <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+      <span class="related-date">{{ .Date | time.Format ":date_medium" }}</span>
+    </li>
+    {{- end }}
+  </ul>
+</section>
+{{- end }}
+{{- end }}

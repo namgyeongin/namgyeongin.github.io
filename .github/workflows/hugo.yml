@@ -1,0 +1,77 @@
+# Hugo 블로그 빌드·배포
+# - main에 푸시되면: 빌드 후 GitHub Pages에 배포
+# - Pull Request가 열리면: 빌드만 실행 (형식 오류·깨진 내부 링크 검사)
+# - 매일 오전 6시(KST): 다시 빌드 → 미래 날짜로 예약해 둔 글이 그날 공개됨
+name: Hugo 빌드·배포
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 21 * * *" # UTC 21:00 = KST 06:00
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  HUGO_VERSION: "0.172.2" # 버전 고정: 올릴 때는 PR로 빌드 확인 후 머지
+  TZ: Asia/Seoul
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hugo 설치
+        run: |
+          wget -q -O ${{ runner.temp }}/hugo.deb \
+            https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb
+          sudo dpkg -i ${{ runner.temp }}/hugo.deb
+          hugo version
+
+      - name: 저장소 가져오기
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # 글 수정일(lastmod) 계산용
+
+      - name: Pages 설정
+        if: github.event_name != 'pull_request'
+        id: pages
+        uses: actions/configure-pages@v6
+
+      - name: 빌드
+        env:
+          HUGO_ENVIRONMENT: production
+        run: |
+          BASE_URL="${{ steps.pages.outputs.base_url }}"
+          hugo --gc --minify --panicOnWarning ${BASE_URL:+--baseURL "$BASE_URL/"}
+
+      - name: 빌드 결과 업로드
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./public
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: GitHub Pages에 배포
+        id: deployment
+        uses: actions/deploy-pages@v5

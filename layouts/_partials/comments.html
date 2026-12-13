@@ -1,0 +1,23 @@
+{{- /* giscus 댓글: hugo.yaml의 params.giscus 값이 채워졌을 때만 표시 */ -}}
+{{- with site.Params.giscus }}
+{{- if and .repoId .categoryId }}
+<div class="comments">
+  <script src="https://giscus.app/client.js"
+    data-repo="{{ .repo }}"
+    data-repo-id="{{ .repoId }}"
+    data-category="{{ .category }}"
+    data-category-id="{{ .categoryId }}"
+    data-mapping="pathname"
+    data-strict="0"
+    data-reactions-enabled="1"
+    data-emit-metadata="0"
+    data-input-position="top"
+    data-theme="preferred_color_scheme"
+    data-lang="ko"
+    data-loading="lazy"
+    crossorigin="anonymous"
+    async>
+  </script>
+</div>
+{{- end }}
+{{- end }}
