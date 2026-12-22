@@ -37,3 +37,12 @@
 </section>
 {{- end }}
 {{- end }}
+
+{{- /* Mermaid: 본문에 ```mermaid 블록이 있는 글에서만 스크립트를 불러옴 */ -}}
+{{- if .Store.Get "hasMermaid" }}
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  const isDark = document.body.classList.contains("dark");
+  mermaid.initialize({ startOnLoad: true, theme: isDark ? "dark" : "default" });
+</script>
+{{- end }}

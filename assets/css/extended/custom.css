@@ -60,3 +60,10 @@
 .comments {
   margin-top: 2.5rem;
 }
+
+/* Mermaid 도식: 가운데 정렬, 넓은 그림은 가로 스크롤 */
+.post-content .mermaid {
+  margin: 1.5rem 0;
+  text-align: center;
+  overflow-x: auto;
+}

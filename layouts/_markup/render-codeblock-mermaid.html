@@ -1,0 +1,3 @@
+{{- /* ```mermaid 코드 블록을 그림으로 바꾸는 영역. 스크립트는 extend_post_content.html에서 불러옴 */ -}}
+<div class="mermaid">{{ .Inner | htmlEscape | safeHTML }}</div>
+{{- .Page.Store.Set "hasMermaid" true }}
