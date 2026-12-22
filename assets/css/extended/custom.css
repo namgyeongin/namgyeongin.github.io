@@ -67,3 +67,44 @@
   text-align: center;
   overflow-x: auto;
 }
+
+/* 표 강조: 첫 칸을 굵게 쓴 행은 배경을 칠하고 왼쪽에 색 막대를 둠 */
+.post-content {
+  --row-mark-bg: #fef3c7;
+  --row-mark-bar: #d97706;
+}
+[data-theme="dark"] .post-content {
+  --row-mark-bg: #4a3310;
+  --row-mark-bar: #fbbf24;
+}
+.post-content table tbody tr:has(> td:first-child > strong:only-child) > td {
+  background: var(--row-mark-bg);
+}
+.post-content table tbody tr:has(> td:first-child > strong:only-child) > td:first-child {
+  box-shadow: inset 4px 0 0 var(--row-mark-bar);
+}
+
+/* 도식 강조: 노드 뒤에 :::bad(잘못된 경우), :::good(올바른 경우)을 붙여 사용. 테마를 바꾸면 색도 따라 바뀜 */
+.post-content {
+  --node-bad-bg: #fee2e2;
+  --node-bad-line: #dc2626;
+  --node-good-bg: #dcfce7;
+  --node-good-line: #16a34a;
+}
+[data-theme="dark"] .post-content {
+  --node-bad-bg: #7f1d1d;
+  --node-bad-line: #f87171;
+  --node-good-bg: #14532d;
+  --node-good-line: #4ade80;
+}
+.post-content .mermaid .node.bad .label-container {
+  fill: var(--node-bad-bg) !important;
+  stroke: var(--node-bad-line) !important;
+  stroke-width: 2.5px !important;
+  stroke-dasharray: 7 4;
+}
+.post-content .mermaid .node.good .label-container {
+  fill: var(--node-good-bg) !important;
+  stroke: var(--node-good-line) !important;
+  stroke-width: 2.5px !important;
+}
