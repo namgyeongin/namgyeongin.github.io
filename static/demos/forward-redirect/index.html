@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>포워드와 리디렉션</title>
+<meta name="description" content="포워드와 리디렉션의 요청 흐름을 단계별로 비교하는 애니메이션">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* 상단: 방식 선택, 가운데: 주소창과 무대, 하단: 설명과 조작 */
+:root{--bg:#f3f6f8;--card:#fff;--ink:#15232d;--sub:#566975;--line:#cfdae1;--accent:#0b6e8f;--warn:#b4432c;--body:'IBM Plex Sans KR',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f171d;--card:#17232b;--ink:#e6eef2;--sub:#9db0bb;--line:#31434f;--accent:#54bcdc;--warn:#f08a72;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f171d;--card:#17232b;--ink:#e6eef2;--sub:#9db0bb;--line:#31434f;--accent:#54bcdc;--warn:#f08a72;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--body);word-break:keep-all}
+main{max-width:560px;margin:0 auto;padding:20px 16px 32px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:22px;margin:0;text-wrap:balance}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+.row{display:flex;gap:8px}
+button{font:600 15px var(--body);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 12px;cursor:pointer;flex:1}
+button[aria-pressed="true"],#next{background:var(--accent);border-color:var(--accent);color:var(--card)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.screen{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.addr{font:500 14px var(--mono);border:1px solid var(--line);border-radius:20px;padding:5px 14px}
+.addr span{font:400 12px var(--body);color:var(--sub);margin-right:8px}
+svg{display:block;width:100%;height:auto;margin-top:8px}
+svg text{fill:var(--ink);font:600 14px var(--body)}
+svg .m{font:500 12px var(--mono)}
+.box{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+.box.on{stroke:var(--accent);stroke-width:3}
+.box.bad{stroke:var(--warn);stroke-width:3}
+dl{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;margin:0}
+dl div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+dt{font-size:12px;color:var(--sub)}
+dd{margin:0;font:500 16px var(--mono);font-variant-numeric:tabular-nums}
+.bad-text{color:var(--warn)}
+#cap{margin:0;min-height:5em}
+#count{font:500 12px var(--mono);color:var(--sub)}
+</style>
+<h1>주문 버튼을 누른 뒤 벌어지는 일</h1>
+<div class="row">
+  <button id="mf" aria-pressed="true">포워드</button>
+  <button id="mr" aria-pressed="false">리디렉션</button>
+</div>
+<div class="screen">
+  <div class="addr"><span>주소창</span><b id="url">/cart</b></div>
+  <svg viewBox="0 0 360 290" role="img" aria-label="브라우저와 서버 사이의 요청 흐름">
+    <rect class="box" x="8" y="50" width="100" height="210" rx="10"/>
+    <text x="58" y="160" text-anchor="middle">브라우저</text>
+    <rect x="196" y="14" width="156" height="266" rx="12" fill="none" stroke="var(--line)" stroke-dasharray="5 4"/>
+    <text x="274" y="38" text-anchor="middle">서버</text>
+    <rect id="na" class="box" x="220" y="60" width="116" height="60" rx="8"/>
+    <text class="m" x="278" y="95" text-anchor="middle">/order</text>
+    <rect id="nb" class="box" x="220" y="200" width="116" height="60" rx="8"/>
+    <text class="m" x="278" y="235" text-anchor="middle">/done</text>
+    <g id="paths"></g>
+    <circle id="dot" r="7" fill="var(--accent)" visibility="hidden"/>
+  </svg>
+</div>
+<dl>
+  <div><dt>보낸 요청</dt><dd id="req">0</dd></div>
+  <div><dt>접수된 주문</dt><dd id="ord">0</dd></div>
+  <div><dt>요청에 담은 데이터</dt><dd id="data">없음</dd></div>
+</dl>
+<span id="count"></span>
+<p id="cap" aria-live="polite"></p>
+<div class="row">
+  <button id="prev">이전</button>
+  <button id="play">재생</button>
+  <button id="next">다음</button>
+</div>
+<a href="/posts/forward-vs-redirect/" style="color:var(--accent)">글로 돌아가기</a>
+</main>
+<script>
+const P={post:[108,82,220,82,'POST /order',164,74],fwd:[278,120,278,200,'내부 전달',310,164],
+resF:[220,230,108,230,'응답 화면',164,222],r302:[220,112,108,138,'302 /done',164,116],
+get:[108,208,220,208,'GET /done',164,200],res:[220,246,108,246,'응답 화면',164,264],
+re:[108,68,220,68,'새로고침',164,60]};
+const start={u:'/cart',q:0,o:0,d:'없음',c:'장바구니에서 주문하기 버튼을 누르기 직전입니다. 다음을 눌러 따라가 보세요.'};
+const F=[start,
+{p:'post',n:'a',u:'/order',q:1,c:'브라우저가 /order로 주문을 보냅니다.'},
+{n:'a',o:1,d:'orderId=7',c:'/order가 주문을 저장하고, 주문번호를 요청에 담습니다.'},
+{p:'fwd',n:'b',c:'서버가 안에서 /done으로 넘깁니다. 같은 요청이라 orderId=7이 그대로 있습니다. 브라우저는 이 일을 모릅니다.'},
+{p:'resF',n:'b',c:'/done이 완료 화면을 만들어 응답합니다. 주소창은 여전히 /order입니다.'},
+{p:'re',n:'a',q:2,d:'없음',c:'여기서 새로고침하면 마지막 요청인 POST /order를 다시 보냅니다. 브라우저가 재전송할지 묻는데, 확인을 눌렀다고 해 봅시다.'},
+{n:'a',o:2,d:'orderId=8',bad:1,c:'주문이 한 번 더 접수됐습니다. 데이터를 바꾼 뒤에 포워드하면 생기는 문제입니다.'}];
+const R=[start,F[1],F[2],
+{p:'r302',n:'a',d:'사라짐',c:'서버가 "/done으로 다시 요청해"라고 답합니다. 첫 요청이 끝나면서 담았던 데이터도 사라집니다. 필요하면 /done?orderId=7처럼 주소에 붙여 넘깁니다.'},
+{p:'get',n:'b',u:'/done',q:2,d:'없음',c:'브라우저가 /done을 새로 요청합니다. 주소창이 바뀝니다.'},
+{p:'res',n:'b',c:'/done이 완료 화면을 응답합니다. 요청은 모두 두 번이었습니다.'},
+{p:'get',n:'b',q:3,c:'새로고침하면 마지막 요청인 GET /done만 다시 보냅니다.'},
+{p:'res',n:'b',c:'완료 화면만 다시 나오고 주문은 1건 그대로입니다. 이것이 PRG(Post-Redirect-Get) 패턴입니다.'}];
+const $=id=>document.getElementById(id);
+let m='f',i=0,timer=null,raf=0;
+const list=()=>m==='f'?F:R;
+function line(k,faint){const [x1,y1,x2,y2,t,tx,ty]=P[k];
+const a=Math.atan2(y2-y1,x2-x1),h=d=>`${x2-9*Math.cos(a+d)},${y2-9*Math.sin(a+d)}`;
+return `<g opacity="${faint?.22:1}"><path d="M${x1} ${y1}L${x2} ${y2}M${h(.45)}L${x2} ${y2}L${h(-.45)}" fill="none" stroke="var(--accent)" stroke-width="2"/>${faint?'':`<text class="m" x="${tx}" y="${ty}" text-anchor="middle">${t}</text>`}</g>`}
+function draw(move){const L=list(),s={};let past='';
+for(let k=0;k<=i;k++){const x=L[k];for(const key of ['u','q','o','d'])if(key in x)s[key]=x[key];if(k<i&&x.p&&x.p!==L[i].p)past+=line(x.p,true)}
+const c=L[i];
+$('paths').innerHTML=past+(c.p?line(c.p):'');
+$('url').textContent=s.u;$('req').textContent=s.q;$('ord').textContent=s.o;$('data').textContent=s.d;
+$('ord').className=s.o>1?'bad-text':'';$('cap').textContent=c.c;$('cap').className=c.bad?'bad-text':'';
+$('na').setAttribute('class','box'+(c.n==='a'?(c.bad?' bad':' on'):''));
+$('nb').setAttribute('class','box'+(c.n==='b'?' on':''));
+$('count').textContent=`${i} / ${L.length-1} 단계`;
+$('prev').disabled=i===0;$('next').disabled=i===L.length-1;
+cancelAnimationFrame(raf);const dot=$('dot');
+if(!c.p||!move||matchMedia('(prefers-reduced-motion:reduce)').matches){dot.setAttribute('visibility','hidden');return}
+const [x1,y1,x2,y2]=P[c.p],t0=performance.now();dot.setAttribute('visibility','visible');
+(function f(t){const r=Math.max(0,Math.min(1,(t-t0)/900));dot.setAttribute('cx',x1+(x2-x1)*r);dot.setAttribute('cy',y1+(y2-y1)*r);
+if(r<1)raf=requestAnimationFrame(f);else dot.setAttribute('visibility','hidden')})(t0)}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='재생'}
+function go(n){i=Math.max(0,Math.min(list().length-1,n));draw(true)}
+function mode(x){stop();m=x;i=0;$('mf').setAttribute('aria-pressed',x==='f');$('mr').setAttribute('aria-pressed',x==='r');draw()}
+$('mf').onclick=()=>mode('f');$('mr').onclick=()=>mode('r');
+$('next').onclick=()=>{stop();go(i+1)};$('prev').onclick=()=>{stop();go(i-1)};
+$('play').onclick=()=>{if(timer)return stop();if(i===list().length-1)i=0;go(i+1);$('play').textContent='일시정지';
+timer=setInterval(()=>{if(i>=list().length-1)return stop();go(i+1)},3200)};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'){stop();go(i+1)}if(e.key==='ArrowLeft'){stop();go(i-1)}});
+draw();
+</script>
+</body>
+</html>
