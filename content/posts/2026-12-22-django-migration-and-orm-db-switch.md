@@ -95,7 +95,22 @@ Study.objects.annotate(post_count=Count("posts")).order_by("id")
 | 5 | `loaddata`로 데이터 넣기 | Oracle |
 | 6 | 테스트와 관리자 화면으로 확인 | Oracle |
 
-꺼내고, 갈아타고, 책장을 만들고, 넣는다.
+꺼내고, 갈아타고, 책장을 만들고, 넣는다. 연결된 DB를 기준으로 나누면 흐름이 더 잘 보인다.
+
+```mermaid
+flowchart TB
+    subgraph S["SQLite에 연결된 상태"]
+        A["1. Oracle 서버·계정 준비, 드라이버 설치"] --> B["2. dumpdata로 data.json에 꺼내기"]
+    end
+    B --> C["3. settings.py를 Oracle로 변경"]
+    subgraph O["Oracle에 연결된 상태"]
+        D["4. migrate로 빈 테이블 만들기"] --> E["5. loaddata로 data.json 넣기"]
+        E --> F["6. 테스트와 관리자 화면으로 확인"]
+    end
+    C --> D
+```
+
+핵심은 2번이 3번보다 앞에 있다는 점이다. 데이터는 SQLite에 연결되어 있을 때만 꺼낼 수 있다.
 
 ## 1단계: 무엇을 설치해야 하나
 
