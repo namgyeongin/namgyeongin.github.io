@@ -42,7 +42,59 @@
 {{- if .Store.Get "hasMermaid" }}
 <script type="module">
   import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-  const isDark = document.body.classList.contains("dark");
-  mermaid.initialize({ startOnLoad: true, theme: isDark ? "dark" : "default" });
+
+  // 테마는 <html data-theme="light|dark">로 구분됨. 글자와 배경의 대비가 양쪽 모두 충분한 색을 지정
+  const palettes = {
+    light: { text: "#1f2937", node: "#eef2ff", border: "#6366f1", line: "#4b5563", label: "#ffffff", group: "#f8fafc", note: "#fef3c7", noteBorder: "#d97706" },
+    dark: { text: "#f3f4f6", node: "#312e81", border: "#a5b4fc", line: "#d1d5db", label: "#374151", group: "#262a33", note: "#713f12", noteBorder: "#fbbf24" },
+  };
+  const root = document.documentElement;
+  const blocks = [...document.querySelectorAll(".mermaid")].map((el) => ({ el, source: el.textContent }));
+
+  async function render() {
+    const dark = root.dataset.theme === "dark";
+    const c = dark ? palettes.dark : palettes.light;
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: "base",
+      themeVariables: {
+        darkMode: dark,
+        background: c.label,
+        textColor: c.text,
+        titleColor: c.text,
+        lineColor: c.line,
+        primaryColor: c.node,
+        primaryTextColor: c.text,
+        primaryBorderColor: c.border,
+        clusterBkg: c.group,
+        clusterBorder: c.border,
+        edgeLabelBackground: c.label,
+        actorBkg: c.node,
+        actorBorder: c.border,
+        actorTextColor: c.text,
+        actorLineColor: c.border,
+        signalColor: c.line,
+        signalTextColor: c.text,
+        labelBoxBkgColor: c.node,
+        labelBoxBorderColor: c.border,
+        labelTextColor: c.text,
+        loopTextColor: c.text,
+        noteBkgColor: c.note,
+        noteTextColor: c.text,
+        noteBorderColor: c.noteBorder,
+      },
+    });
+    for (const { el, source } of blocks) {
+      el.removeAttribute("data-processed");
+      el.textContent = source;
+    }
+    await mermaid.run({ nodes: blocks.map(({ el }) => el) });
+  }
+
+  // 테마 버튼을 누르면 그림도 새 색으로 다시 그림 (앞선 작업이 끝난 뒤 순서대로)
+  let queue = render();
+  new MutationObserver(() => {
+    queue = queue.catch(() => {}).then(render);
+  }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 </script>
 {{- end }}
