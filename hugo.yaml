@@ -69,7 +69,7 @@ params:
   defaultTheme: auto # 시스템 설정에 따라 라이트/다크
   DateFormat: "2006년 1월 2일"
 
-  ShowReadingTime: true
+  ShowReadingTime: false
   ShowShareButtons: false
   ShowPostNavLinks: true # 이전 글 / 다음 글
   ShowBreadCrumbs: true
